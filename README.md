@@ -16,9 +16,9 @@ and membership admin. The container uses an in-memory data directory and has
 no external network or published ports. The script prints the server version,
 stops on an unexpected result, and removes the container on exit.
 
-All 18 checks passed via `./verify` on PostgreSQL **17.12** in Docker on
-2026-12-02. The [expected output](expected-output.txt) includes the
-`set_config` success notice added during follow-up.
+All 19 checks passed via `./verify` on PostgreSQL **17.12** in Docker on
+2026-12-02. The follow-up Docker run also confirmed the `set_config`
+success notice in the [expected output](expected-output.txt).
 
 ## Who can see each row?
 
@@ -118,7 +118,7 @@ behavior to seed the table. `ALTER TABLE ... FORCE ROW LEVEL SECURITY` makes
 the owner subject to policies too. The notes policies apply only to the
 runtime role, so under `FORCE` the owner gets PostgreSQL's default deny.
 The owner check rolls back the change. Superusers and roles with
-`BYPASSRLS` still bypass RLS under `FORCE`. [PostgreSQL row security documentation](https://www.postgresql.org/docs/current/ddl-rowsecurity.html)
+`BYPASSRLS` still bypass RLS under `FORCE`. [PostgreSQL row security documentation](https://www.postgresql.org/docs/17/ddl-rowsecurity.html)
 
 ## Expected results
 
