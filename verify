@@ -1,0 +1,40 @@
+#!/bin/sh
+set -eu
+
+cd "$(dirname "$0")"
+
+# The demo has no external network, published ports, or persistent database.
+container=$(docker run --detach --rm --network none \
+    --tmpfs /var/lib/postgresql/data \
+    --env POSTGRES_HOST_AUTH_METHOD=trust \
+    --env 'POSTGRES_INITDB_ARGS=--locale=C --auth-local=trust' \
+    postgres:17.12)
+trap 'docker stop "$container" >/dev/null 2>&1 || true' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+# The image's temporary setup server listens only on its Unix socket. Wait for
+# the final server to accept TCP connections on the container's loopback.
+attempts=0
+until docker exec "$container" pg_isready -q -h 127.0.0.1 -U postgres; do
+    attempts=$((attempts + 1))
+    if [ "$attempts" -ge 60 ]; then
+        docker logs "$container" >&2
+        exit 1
+    fi
+    sleep 1
+done
+
+psql_as() {
+    role=$1
+    shift
+    docker exec -i "$container" psql -X -q -w -v ON_ERROR_STOP=1 -d postgres -U "$role" "$@"
+}
+
+psql_as postgres -Atc "SELECT 'PostgreSQL ' || current_setting('server_version')"
+psql_as postgres < setup.sql
+psql_as postgres < seed.sql
+psql_as whose_row_runtime < verify-runtime.sql
+psql_as postgres < verify-owner.sql
+psql_as whose_row_membership_admin < verify-memberships.sql
+printf '%s\n' 'All checks passed.'
