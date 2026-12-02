@@ -16,10 +16,9 @@ and membership admin. The container uses an in-memory data directory and has
 no external network or published ports. The script prints the server version,
 stops on an unexpected result, and removes the container on exit.
 
-The original 14 checks passed via `./verify` on PostgreSQL **17.12** in Docker
-on 2026-12-02. The expanded 18 SQL checks passed on PostgreSQL **17.5** through
-PGlite. See the [expected output for the pinned image](expected-output.txt).
-A Docker run of the expanded suite is still pending.
+All 18 checks passed via `./verify` on PostgreSQL **17.12** in Docker on
+2026-12-02. The [expected output](expected-output.txt) includes the
+`set_config` success notice added during follow-up.
 
 ## Who can see each row?
 
@@ -69,6 +68,7 @@ and uses one client from a `pg` pool configured as `whose_row_runtime`.
 ```js
 async function listNotes(pool, authenticatedUserId, workspaceId) {
   const client = await pool.connect();
+  let discard = false;
   try {
     await client.query('BEGIN');
     await client.query("SELECT set_config('whose_row.user_id', $1, true)", [authenticatedUserId]);
@@ -77,10 +77,10 @@ async function listNotes(pool, authenticatedUserId, workspaceId) {
     await client.query('COMMIT');
     return rows;
   } catch (error) {
-    await client.query('ROLLBACK');
+    await client.query('ROLLBACK').catch(() => { discard = true; });
     throw error;
   } finally {
-    client.release();
+    client.release(discard);
   }
 }
 ```
@@ -133,6 +133,7 @@ The owner check rolls back the change. Superusers and roles with
 | Noa tries to change a note's workspace ID or delete notes | `permission denied for table notes` (`42501`) |
 | Runtime attempts to add, change, or remove a membership | `permission denied for table memberships` (`42501`) |
 | Sam queries notes, or a request has no identity | Zero rows |
+| Mira sets her identity with `set_config` | One note, `Harbor launch checklist` |
 | Same runtime connection starts a new transaction after Mira's commit | Zero rows |
 | Table owner queries with Sam's identity | Two rows. With `FORCE ROW LEVEL SECURITY`, zero rows. |
 | Membership admin adds, changes, and removes a membership | All operations succeed |

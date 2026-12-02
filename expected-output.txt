@@ -13,6 +13,7 @@ NOTICE:  PASS runtime membership delete: permission denied for table memberships
 NOTICE:  PASS workspace ID change: permission denied for table notes [42501]
 NOTICE:  PASS runtime note delete: permission denied for table notes [42501]
 NOTICE:  PASS user without membership: 0 notes
+NOTICE:  PASS set_config identity: Harbor launch checklist
 NOTICE:  PASS transaction-local identity after commit: 0 notes
 NOTICE:  PASS table owner with Sam's identity: 2 notes
 NOTICE:  PASS table owner with FORCE ROW LEVEL SECURITY: 0 notes

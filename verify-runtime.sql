@@ -165,12 +165,15 @@ ROLLBACK;
 BEGIN;
 
 DO $$
+DECLARE
+    visible_notes text[];
 BEGIN
     PERFORM set_config('whose_row.user_id', 'mira', true);
-    IF (SELECT array_agg(body ORDER BY id) FROM whose_row.notes)
-       IS DISTINCT FROM ARRAY['Harbor launch checklist'] THEN
-        RAISE EXCEPTION 'The request using set_config should see the Harbor checklist';
+    SELECT array_agg(body ORDER BY id) INTO visible_notes FROM whose_row.notes;
+    IF visible_notes IS DISTINCT FROM ARRAY['Harbor launch checklist'] THEN
+        RAISE EXCEPTION 'The request using set_config saw unexpected notes: %', visible_notes;
     END IF;
+    RAISE NOTICE 'PASS set_config identity: %', visible_notes[1];
 END;
 $$;
 
